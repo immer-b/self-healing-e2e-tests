@@ -37,6 +37,8 @@ From the repository root, `npm run test:robot:unit` and `npm run test:robot` do 
 
 Tests that healed get the **`self-healed`** tag, so the report's tag statistics show how many tests relied on healing.
 
+For a step-by-step example (one broken selector, its fingerprint, the scoring and how to keep tests healed), see [docs/healing-walkthrough.md](docs/healing-walkthrough.md).
+
 ### Running `robot` directly
 
 The same runs work without `run_e2e.py`. From `robot/`, pass the arguments the script would:
