@@ -18,7 +18,7 @@ export type UiVersionState = ReturnType<typeof createUiVersionState>;
 
 /**
  * GET /api/ui-version -> { version }
- * PUT /api/ui-version <- { version: 1 | 2 | 3 }  (open pages pick it up within a second)
+ * PUT /api/ui-version <- { version: 1 | 2 | 3 | 4 }  (open pages pick it up within a second)
  */
 export function uiVersionRoutes(state: UiVersionState) {
   return Router()
@@ -28,7 +28,7 @@ export function uiVersionRoutes(state: UiVersionState) {
     .put('/', (req, res) => {
       const { version } = req.body ?? {};
       if (!isUiVersion(version)) {
-        res.status(400).json({ error: 'version must be 1, 2 or 3' });
+        res.status(400).json({ error: 'version must be 1, 2, 3 or 4' });
         return;
       }
       state.set(version);

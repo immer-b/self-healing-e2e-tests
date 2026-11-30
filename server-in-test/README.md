@@ -3,7 +3,7 @@
 The sample application the self-healing framework is tested against: a **Node + Express** backend and **React** single-page apps written in a functional style.
 
 - **Pet hotel** (`/hotel/`, the default page): a production-style staff app for a pet hotel, with admin, front desk and general staff roles. See [Pet hotel](#pet-hotel-hotel).
-- **Self-healing demo apps** (`/login/`, `/query/`, `/report/`): each renders one of **three UI versions**, switched at runtime through `PUT /api/ui-version`, to simulate the markup churn between releases.
+- **Self-healing demo apps** (`/login/`, `/query/`, `/report/`): each renders one of **three UI versions**, switched at runtime through `PUT /api/ui-version`, to simulate the markup churn between releases. A fourth version changes only `/query/`, into a page built to show the limits of self-healing (see [the walkthrough, §10](../robot/docs/healing-walkthrough.md#10-v4-the-limitations-live)); the other apps show their v3 layout on v4.
 
 ## Scripts
 
@@ -56,7 +56,7 @@ flowchart TB
 | `DELETE /api/records/:id` | `204`, or `404` |
 | `GET /api/report` | Totals, average, counts per status, breakdown per owner |
 | `GET /api/ui-version` | The current UI version: `{ version }` |
-| `PUT /api/ui-version` | `{ version: 1 \| 2 \| 3 }` switches every app's layout at runtime. Returns `400` for anything else |
+| `PUT /api/ui-version` | `{ version: 1 \| 2 \| 3 \| 4 }` switches every app's layout at runtime (4: the limitations demo of `/query/`). Returns `400` for anything else |
 | `POST /api/test/reset` | Restores the seed data (demo records and the pet hotel). End-to-end tests call this before every test |
 | `PUT /api/test/clock` | `{ now: "2026-11-20T08:00:00" }` pins the pet hotel's clock. `{ now: null }` releases it |
 | `/api/hotel/*` | The pet hotel API. See [Hotel API](#hotel-api-apihotel) |
@@ -214,7 +214,7 @@ The seed is relative to today: two guests arriving, two leaving, two mid-stay, o
 curl -X PUT localhost:3000/api/ui-version -H "Content-Type: application/json" -d '{"version": 3}'
 ```
 
-Every open page polls `GET /api/ui-version` about once a second and swaps its layout when the value changes. The footer's v1 / v2 / v3 buttons call the same endpoint. The end-to-end tests set the version this way before each test. The data reset endpoint leaves the version unchanged. Screenshots of every layout are in [../docs/ui-versions.md](../docs/ui-versions.md).
+Every open page polls `GET /api/ui-version` about once a second and swaps its layout when the value changes. The footer's v1 to v4 buttons call the same endpoint. The end-to-end tests set the version this way before each test. The data reset endpoint leaves the version unchanged. Screenshots of every layout are in [../docs/ui-versions.md](../docs/ui-versions.md).
 
 ```mermaid
 sequenceDiagram
@@ -229,13 +229,13 @@ sequenceDiagram
   Page->>Page: re-render with LAYOUTS[2]
 ```
 
-Every app keeps one data hook and swaps only the *layout* component. Each version deliberately changes ids, classes, tags, structure and wording, but keeps the semantic hints (roles, labels, input types) that a real redesign usually keeps.
+Every app keeps one data hook and swaps only the *layout* component. Versions 2 and 3 deliberately change ids, classes, tags, structure and wording, but keep the semantic hints (roles, labels, input types) that a real redesign usually keeps. Version 4 breaks those hints on purpose, in the Results page only.
 
-| App | v1 | v2 | v3 |
-| --- | --- | --- | --- |
-| **login** | Classic form, `<label for>` and ids | Card layout, placeholders and classes, no ids | Split screen, floating labels, `data-qa` hooks, "Continue" button |
-| **query** (results) | `<table>`, a `⋯` dropdown menu per row, modal dialogs | ARIA div-grid, popover menu, inline editor and inline details | Card list. `⋮` opens a **drawer** with the details plus Details / Edit / Delete |
-| **report** | Metric cards and an owner table, text buttons | Dark sidebar `<dl>` and an owner list | KPI tiles, a status bar chart, icon-only buttons |
+| App | v1 | v2 | v3 | v4 |
+| --- | --- | --- | --- | --- |
+| **login** | Classic form, `<label for>` and ids | Card layout, placeholders and classes, no ids | Split screen, floating labels, `data-qa` hooks, "Continue" button | as v3 |
+| **query** (results) | `<table>`, a `⋯` dropdown menu per row, modal dialogs | ARIA div-grid, popover menu, inline editor and inline details | Card list. `⋮` opens a **drawer** with the details plus Details / Edit / Delete | **Limits demo**: a help search in the app bar, a custom status dropdown, the new-record form in a shadow root, two look-alike detail panels, `#save-record` on "Save draft", and "Confirm archive" before "Delete forever" |
+| **report** | Metric cards and an owner table, text buttons | Dark sidebar `<dl>` and an owner list | KPI tiles, a status bar chart, icon-only buttons | as v3 |
 
 ```mermaid
 flowchart LR
@@ -292,7 +292,7 @@ server-in-test/
 
 - Domain modules (`recordRepository`, `validation`, `auth`, `report`) are pure and unit tested directly.
 - The HTTP API is tested in-process with supertest against `createApp()`, using a temporary client folder.
-- React components are tested with `describe.each([1, 2, 3])`. The same behaviour-level test runs against every layout, querying by role and accessible name rather than by test-ids. Test-ids that stayed constant across versions would make healing unnecessary.
+- React components are tested with `describe.each([1, 2, 3])`. The v4 Results page has its own `QueryApp v4 (limits)` tests, because it is meant to differ in behaviour, not just markup. The same behaviour-level test runs against every layout, querying by role and accessible name rather than by test-ids. Test-ids that stayed constant across versions would make healing unnecessary.
 - Component tests stub `fetch` (`tests/apps/testUtils.ts`), and the query tests back it with the real repository.
 - Pet hotel domain rules live in `createHotel()` and are tested without HTTP. The routes are tested with supertest, using a cookie-carrying agent per role.
 - Pet hotel UI tests (`tests/apps/hotel`) start the **real hotel API** on a random port and point `fetch` at it with a cookie jar (`harness.tsx`). A UI test therefore exercises real validation, permissions and scheduling, not a mock.

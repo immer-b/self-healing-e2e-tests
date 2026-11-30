@@ -22,6 +22,7 @@ python -m pytest                     # unit tests + healer integration tests in 
 python -m pytest -m "not browser"    # unit tests only (no browser)
 python run_e2e.py                    # e2e: v1 (records baselines), then v2 and v3 (must heal)
 python run_e2e.py --versions 1 3     # a subset of UI versions
+python run_e2e.py --versions 1 4     # v4: the Results page built to show where healing stops working (opt-in)
 python run_e2e.py -- --include crud  # extra arguments go to robot after --
 ```
 
@@ -38,6 +39,8 @@ From the repository root, `npm run test:robot:unit` and `npm run test:robot` do 
 Tests that healed get the **`self-healed`** tag, so the report's tag statistics show how many tests relied on healing.
 
 For a step-by-step example (one broken selector, its fingerprint, the scoring and how to keep tests healed), see [docs/healing-walkthrough.md](docs/healing-walkthrough.md).
+
+**UI v4** changes only the Results page, so that the v1 page objects run into the limits of healing: a wrong but confident pick, a custom dropdown, a form in a shadow root, look-alike panels, a reused id, and a wrong heal that still passes. It is opt-in (`--versions 4`, not in the default run or CI), runs only `results.robot`, doesn't affect the exit code, and uses a copy of the baselines in `results/v4/healing-store`. 1 of its 10 tests passes honestly and 1 passes wrongly; [§10 of the walkthrough](docs/healing-walkthrough.md#10-v4-the-limitations-live) explains each result.
 
 ### Running `robot` directly
 
@@ -69,7 +72,8 @@ rebot --name "Self-healing e2e" --outputdir results results/v1/output.xml result
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `UI_VERSION` (robot `--variable`) | `1` | Layout of the sample apps under test |
+| `UI_VERSION` (robot `--variable`) | `1` | Layout of the sample apps under test (1–3, or 4 for the limitations demo) |
+| `HEALING_STORE_DIR` (robot `--variable`) | `robot/.healing-store` | Baseline store of the e2e suites. `run_e2e.py` points v4 at a copy |
 | `HEADLESS` | `1` | `0` shows the browser |
 | `CHROME_BINARY` | Selenium Manager's choice | Path of a specific Chrome executable |
 | `SKIP_BUILD` | unset | Skip `npm run build` of the client apps (they must already be built) |

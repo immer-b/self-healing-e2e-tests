@@ -1,4 +1,5 @@
 import type { ChangeEvent, ComponentType, ReactNode } from 'react';
+import type { UiVersion } from '../../../shared/uiVersion';
 import { photoUrl, type TaskDetail } from '../../api';
 import { Icon } from '../../components/Icon';
 import { Card } from '../../components/ui';
@@ -193,4 +194,4 @@ function RoundSteps(p: RoundLayoutProps) {
   );
 }
 
-export const ROUND_LAYOUTS: Record<1 | 2 | 3, ComponentType<RoundLayoutProps>> = { 1: RoundCards, 2: RoundChecklist, 3: RoundSteps };
+export const ROUND_LAYOUTS: Record<UiVersion, ComponentType<RoundLayoutProps>> = { 1: RoundCards, 2: RoundChecklist, 3: RoundSteps, 4: RoundSteps };

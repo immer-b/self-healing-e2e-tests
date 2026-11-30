@@ -6,7 +6,7 @@ import { CardLogin } from './layouts/CardLogin';
 import { SplitLogin } from './layouts/SplitLogin';
 import type { LoginLayoutProps } from './layouts/types';
 
-const LAYOUTS: LayoutRegistry<LoginLayoutProps> = { 1: ClassicLogin, 2: CardLogin, 3: SplitLogin };
+const LAYOUTS: LayoutRegistry<LoginLayoutProps> = { 1: ClassicLogin, 2: CardLogin, 3: SplitLogin, 4: SplitLogin };
 
 export function LoginApp({ version }: { version: UiVersion }) {
   const { state, submit } = useLogin();

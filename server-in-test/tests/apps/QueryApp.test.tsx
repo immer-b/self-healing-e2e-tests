@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryApp } from '../../src/apps/query/QueryApp';
 import { createRecordRepository } from '../../src/server/recordRepository';
@@ -153,5 +153,95 @@ describe.each([1, 2, 3] as const)('QueryApp v%i', (version) => {
     await userEvent.click(ui.action(/^(confirm delete|yes, delete|delete permanently)$/i));
     await waitFor(() => expect(screen.queryByText('Gamma Audit')).not.toBeInTheDocument());
     expect(ui.count()).toHaveTextContent('2');
+  });
+});
+
+/**
+ * v4 is built so the v1 page objects hit the limits of self-healing. These tests show that it is
+ * still a working page for people: every failure of the e2e suite on v4 is a healing limit, not a bug.
+ */
+describe('QueryApp v4 (limits)', () => {
+  beforeEach(async () => {
+    render(<QueryApp version={4} />);
+    await screen.findByText('Alpha Project');
+  });
+
+  const card = (name: string) => screen.getByText(name).closest('li') as HTMLElement;
+  const openAction = async (name: string, action: string) => {
+    await userEvent.click(within(card(name)).getByRole('button', { name: 'Row actions' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: action }));
+  };
+
+  it('filters with the "Find records" box; the help search does not filter', async () => {
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search help articles' }), 'beta');
+    expect(screen.getByText(/no help articles match/i)).toBeInTheDocument();
+    expect(ui.count()).toHaveTextContent('3 records shown');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Find records' }), 'beta');
+    await waitFor(() => expect(screen.queryByText('Alpha Project')).not.toBeInTheDocument());
+    expect(ui.count()).toHaveTextContent('1 records shown');
+  });
+
+  it('filters by status through the custom combobox', async () => {
+    const combo = screen.getByRole('combobox', { name: 'Status filter' });
+    expect(combo.tagName).toBe('BUTTON');
+    await userEvent.click(combo);
+    await userEvent.click(screen.getByRole('option', { name: 'pending' }));
+    await waitFor(() => expect(screen.queryByText('Alpha Project')).not.toBeInTheDocument());
+    expect(screen.getByText('Gamma Audit')).toBeInTheDocument();
+    expect(combo).toHaveTextContent('pending');
+  });
+
+  it('creates a record through the form in the shadow root', async () => {
+    await userEvent.click(screen.getByRole('button', { name: '+ New record' }));
+    const host = await waitFor(() => {
+      const found = document.querySelector('.quick-add-host');
+      expect(found?.shadowRoot?.querySelector('form')).toBeTruthy();
+      return found!;
+    });
+    const shadow = host.shadowRoot!;
+    expect(screen.queryByLabelText('Name')).toBeNull(); // invisible to document-level queries
+    const field = (name: string) => shadow.querySelector(`[name="${name}"]`) as HTMLInputElement;
+    // user-event loses focus between fields inside jsdom's shadow roots, so set the values directly.
+    fireEvent.change(field('name'), { target: { value: 'Omega Pilot' } });
+    fireEvent.change(field('owner'), { target: { value: 'olga' } });
+    fireEvent.change(field('amount'), { target: { value: '99' } });
+    await userEvent.click(within(shadow.querySelector('form') as HTMLElement).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Omega Pilot')).toBeInTheDocument();
+    expect(ui.count()).toHaveTextContent('4 records shown');
+  });
+
+  it('shows details in two look-alike panels', async () => {
+    await openAction('Beta Launch', 'View');
+    expect(screen.getByRole('region', { name: 'Record summary' })).toHaveTextContent('bob');
+    expect(screen.getByRole('region', { name: 'Record history' })).toHaveTextContent('$800');
+  });
+
+  it('keeps a draft in the view only; "Publish changes" saves it', async () => {
+    await openAction('Alpha Project', 'Edit');
+    const name = screen.getByLabelText('Name');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Alpha Renamed');
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(screen.getByText(/draft saved/i)).toBeInTheDocument();
+    expect(screen.getByText('Alpha Project')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Publish changes' }));
+    expect(await screen.findByText('Alpha Renamed')).toBeInTheDocument();
+  });
+
+  it('archives (hides) a record on "Confirm archive" without deleting it', async () => {
+    await openAction('Gamma Audit', 'Delete');
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm archive' }));
+    expect(screen.queryByText('Gamma Audit')).not.toBeInTheDocument();
+    expect(ui.count()).toHaveTextContent('2 records shown');
+    await userEvent.click(screen.getByRole('button', { name: 'Show archived (1)' }));
+    expect(within(card('Gamma Audit')).getByText('archived')).toBeInTheDocument();
+  });
+
+  it('deletes a record on "Delete forever"', async () => {
+    await openAction('Gamma Audit', 'Delete');
+    await userEvent.click(screen.getByRole('button', { name: 'Delete forever' }));
+    await waitFor(() => expect(screen.queryByText('Gamma Audit')).not.toBeInTheDocument());
+    expect(ui.count()).toHaveTextContent('2 records shown');
+    expect(screen.queryByRole('button', { name: /show archived/i })).toBeNull();
   });
 });

@@ -2,15 +2,18 @@
 Documentation       Shared libraries, variables and test hooks for the e2e suites.
 Library             Collections
 Library             SeleniumLibrary    timeout=5s
-Library             self_healing.SelfHealing    store_dir=${CURDIR}/../../.healing-store
+Library             self_healing.SelfHealing    store_dir=${HEALING_STORE_DIR}
 Library             ../libraries/TestServer.py
 Library             ../libraries/PageHelpers.py
 
 
 *** Variables ***
 # Which layout of the sample apps to test. The page objects are written against 1 only;
-# 2 and 3 must be reached through healed selectors. Set with --variable UI_VERSION:2.
+# 2 and 3 must be reached through healed selectors. 4 changes the Results page to show where
+# healing stops working (docs/healing-walkthrough.md §10). Set with --variable UI_VERSION:2.
 ${UI_VERSION}       1
+# Baseline fingerprints. run_e2e.py points v4 at a copy, so its bad baselines don't reach v1-v3.
+${HEALING_STORE_DIR}    ${CURDIR}/../../.healing-store
 # Set by the suite setup in e2e/__init__.robot.
 ${BASE_URL}         ${EMPTY}
 ${DOWNLOAD_DIR}     ${EMPTY}
