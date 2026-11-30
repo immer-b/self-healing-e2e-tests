@@ -1,6 +1,13 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync as DatabaseSyncType } from 'node:sqlite';
+
+/**
+ * node:sqlite is loaded at runtime rather than imported: a static import makes Vite try to bundle
+ * it whenever a jsdom (browser-environment) test pulls in the hotel stores, which fails on Node 22.
+ */
+const loadDatabaseSync = (): typeof DatabaseSyncType =>
+  (process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite')).DatabaseSync;
 
 /**
  * Where the hotel's stores write their documents. The stores keep their working copy in memory
@@ -28,6 +35,7 @@ export const memoryPersistence = (): Persistence => ({
 /** One SQLite file holding a JSON document per entity, keyed by collection and id. */
 export function createSqlitePersistence(file: string): Persistence {
   mkdirSync(dirname(file), { recursive: true });
+  const DatabaseSync = loadDatabaseSync();
   const db = new DatabaseSync(file);
   db.exec(`
     PRAGMA journal_mode = WAL;
