@@ -6,7 +6,7 @@ import { DashboardLayout } from './layouts/DashboardLayout';
 import { SidebarLayout } from './layouts/SidebarLayout';
 import { CompactLayout } from './layouts/CompactLayout';
 
-const LAYOUTS: LayoutRegistry<ReportLayoutProps> = { 1: DashboardLayout, 2: SidebarLayout, 3: CompactLayout };
+const LAYOUTS: LayoutRegistry<ReportLayoutProps> = { 1: DashboardLayout, 2: SidebarLayout, 3: CompactLayout, 4: CompactLayout };
 
 export function ReportApp({ version }: { version: UiVersion }) {
   const { report, refresh, exportCsv } = useReport();

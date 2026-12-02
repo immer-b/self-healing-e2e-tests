@@ -123,10 +123,14 @@ describe('HTTP API', () => {
       expect((await request(app).get('/api/ui-version')).body).toEqual({ version: 3 });
     });
 
+    it('accepts version 4, the layout built to show the limits of self-healing', async () => {
+      expect((await request(app).put('/api/ui-version').send({ version: 4 })).body).toEqual({ version: 4 });
+    });
+
     it.each([{ version: 9 }, { version: '2' }, {}])('rejects an invalid version %j', async (body) => {
       const res = await request(app).put('/api/ui-version').send(body);
       expect(res.status).toBe(400);
-      expect(res.body.error).toMatch(/1, 2 or 3/);
+      expect(res.body.error).toMatch(/1, 2, 3 or 4/);
       expect((await request(app).get('/api/ui-version')).body).toEqual({ version: 1 });
     });
 

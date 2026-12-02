@@ -1,5 +1,5 @@
 /** UI layouts the sample apps can render; switched at runtime via PUT /api/ui-version. */
-export const UI_VERSIONS = [1, 2, 3] as const;
+export const UI_VERSIONS = [1, 2, 3, 4] as const;
 export type UiVersion = (typeof UI_VERSIONS)[number];
 
 export const RECORD_STATUSES = ['active', 'inactive', 'pending'] as const;

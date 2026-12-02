@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import type { UiVersion } from '../../../shared/uiVersion';
 import type { TaskDetail } from '../../api';
 import { Icon } from '../../components/Icon';
 import { Badge, Card } from '../../components/ui';
@@ -150,4 +151,4 @@ function QueueCards({ tasks, done }: QueueLayoutProps) {
   );
 }
 
-export const QUEUE_LAYOUTS: Record<1 | 2 | 3, ComponentType<QueueLayoutProps>> = { 1: QueueList, 2: QueueTable, 3: QueueCards };
+export const QUEUE_LAYOUTS: Record<UiVersion, ComponentType<QueueLayoutProps>> = { 1: QueueList, 2: QueueTable, 3: QueueCards, 4: QueueCards };

@@ -101,10 +101,13 @@ describe('admin: change log', () => {
     hotel.pets.update('pet-1', { breed: 'Beagle mix' }, { id: 'emp-2', name: 'Priya Shah' });
     await user.click(await screen.findByRole('button', { name: /refresh/i }));
     const first = await waitFor(() => {
+      // Wait for the new entry itself: the seeded log's top row is also by Priya Shah,
+      // so matching on the actor alone can pass before the refreshed list renders.
       const r = screen.getAllByRole('row')[1];
-      expect(r).toHaveTextContent('Priya Shah');
+      expect(r).toHaveTextContent('Beagle mix');
       return r;
     });
+    expect(first).toHaveTextContent('Priya Shah');
     expect(first).toHaveTextContent('Updated');
     expect(first).toHaveTextContent('Biscuit');
     expect(within(first).getByText('Beagle')).toHaveClass('change-from');
